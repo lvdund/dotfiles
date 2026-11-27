@@ -1,57 +1,49 @@
-:root {
-  --border-radius: 22px;
-  --cc-bg: transparent;
+/* Neon grey palette, same as waybar/theme.css. swaync here is GTK3.
+ * Rules are explicit: redefining the default theme's @colors has no effect. */
 
-  --widget-background: rgba(46, 46, 46, 0.7);
-  --noti-bg-alpha: 0.6;
-
-  --padding: calc(var(--border-radius) / 2);
+* {
+  font-family: "FiraCode Nerd Font", sans-serif;
 }
 
 .control-center {
-  border-radius: 0;
+  background: rgba(8, 8, 8, 0.95);
+  border: 2px solid #d8d8d8;
 }
 
-.widgets > .widget,
-.widget-mpris > carouselindicatordots,
-.widget-mpris > box > button {
-  background: var(--widget-background);
-  border-radius: var(--border-radius);
-  padding: calc(var(--border-radius) / 2);
-  border: var(--border);
+.notification-row .notification-background .notification {
+  background: #080808;
+  border: 2px solid #8a8a8a;
 }
 
-.control-center-list-placeholder {
-  padding: var(--border-radius);
+.notification-row .notification-background .notification.critical {
+  border-color: #f8f8f8;
 }
 
-.notification-group {
-  border-radius: var(--border-radius);
-  padding: 8px;
+.notification-row .notification-background .notification .notification-action {
+  border-color: #303030;
 }
 
-.widget.widget-mpris {
-  background: transparent;
-  border-radius: 0;
-  padding: 0;
-  border: none;
+.notification-row .notification-background .notification .notification-action:hover,
+.notification-row .notification-background .notification .notification-default-action:hover {
+  background: #303030;
 }
-.widget.widget-mpris > carouselindicatordots {
-  --dots-padding: 4px;
-  padding: var(--dots-padding);
-  padding-left: var(--dots-padding);
-  padding-right: calc(6px + var(--dots-padding));
-  margin: 0;
-  margin-top: var(--padding);
+
+.widget-volume,
+.widget-mpris .widget-mpris-player {
+  background-color: #161616;
+  border: 1px solid #303030;
 }
-.widget-mpris > box > button:hover {
-  background: rgba(46, 46, 46, 1);
+
+.widget-mpris .widget-mpris-player {
+  margin: 8px;
+  padding: 12px;
 }
-.widget-mpris-player {
-  box-shadow: none;
-  border: var(--border);
-  margin: 0 var(--padding);
+
+.widget-dnd > switch:checked {
+  background: #8a8a8a;
 }
-.widget-mpris-player:only-child {
-  margin: 0;
+
+.widget-volume trough highlight {
+  background: #d8d8d8;
+  border-color: #d8d8d8;
 }

@@ -1,0 +1,168 @@
+#!/usr/bin/python3
+"""Show a popup with playback controls when an MPRIS player starts playing."""
+
+import sys
+
+from gi.repository import Gio, GLib
+
+PATH = "/org/mpris/MediaPlayer2"
+PREFIX = "org.mpris.MediaPlayer2."
+PLAYER = "org.mpris.MediaPlayer2.Player"
+NOTIFY = "org.freedesktop.Notifications"
+NOTIFY_PATH = "/org/freedesktop/Notifications"
+TIMEOUT_MS = 5000
+
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+shown = {}  # player owner -> (status, title, artist) last seen
+pending = {}  # player owner -> debounce timer id
+popup_id = 0
+popup_owner = None
+
+
+def call(dest, path, interface, method, args=None):
+    return bus.call_sync(
+        dest, path, interface, method, args, None, Gio.DBusCallFlags.NONE, 2000, None
+    )
+
+
+def properties(owner):
+    return call(
+        owner,
+        PATH,
+        "org.freedesktop.DBus.Properties",
+        "GetAll",
+        GLib.Variant("(s)", (PLAYER,)),
+    ).unpack()[0]
+
+
+def show(owner, props):
+    global popup_id, popup_owner
+    meta = props.get("Metadata", {})
+    title = meta.get("xesam:title") or "Media playing"
+    artist = ", ".join(meta.get("xesam:artist") or [])
+    playing = props.get("PlaybackStatus") == "Playing"
+
+    actions = []
+    if props.get("CanGoPrevious"):
+        actions += ["Previous", "󰒮"]
+    actions += ["PlayPause", "󰏤" if playing else "󰐊"]
+    if props.get("CanGoNext"):
+        actions += ["Next", "󰒭"]
+
+    hints = {
+        "urgency": GLib.Variant("y", 0),
+        "transient": GLib.Variant("b", True),  # keep out of the history
+        "resident": GLib.Variant("b", True),  # stay open after a button press
+    }
+    art = meta.get("mpris:artUrl", "")
+    if art.startswith("file://"):
+        hints["image-path"] = GLib.Variant("s", art)
+
+    popup_owner = owner
+    popup_id = call(
+        NOTIFY,
+        NOTIFY_PATH,
+        NOTIFY,
+        "Notify",
+        GLib.Variant(
+            "(susssasa{sv}i)",
+            (
+                "Media",
+                popup_id,
+                "audio-x-generic",
+                title,
+                GLib.markup_escape_text(artist),
+                actions,
+                hints,
+                TIMEOUT_MS,
+            ),
+        ),
+    ).unpack()[0]
+
+
+def update(owner, force):
+    pending.pop(owner, None)
+    try:
+        props = properties(owner)
+        meta = props.get("Metadata", {})
+        status = props.get("PlaybackStatus")
+        state = (status, meta.get("xesam:title"), meta.get("xesam:artist"))
+        changed = shown.get(owner) != state
+        shown[owner] = state
+        if force or (changed and status == "Playing"):
+            show(owner, props)
+    except GLib.Error as error:
+        print(error.message, file=sys.stderr)
+    return GLib.SOURCE_REMOVE
+
+
+def schedule(owner, force=False):
+    # Players emit several changes per track; wait for them to settle.
+    if owner in pending:
+        GLib.source_remove(pending[owner])
+    pending[owner] = GLib.timeout_add(400, update, owner, force)
+
+
+def on_player_changed(_bus, owner, _path, _iface, _signal, params):
+    interface, changed, _ = params.unpack()
+    if interface == PLAYER and {"PlaybackStatus", "Metadata"} & changed.keys():
+        schedule(owner)
+
+
+def on_action(_bus, _owner, _path, _iface, _signal, params):
+    notification, action = params.unpack()
+    if notification != popup_id or action not in ("Previous", "PlayPause", "Next"):
+        return
+    try:
+        call(popup_owner, PATH, PLAYER, action)
+    except GLib.Error as error:
+        print(error.message, file=sys.stderr)
+        return
+    schedule(popup_owner, force=True)
+
+
+def on_name_changed(_bus, _owner, _path, _iface, _signal, params):
+    name, old, new = params.unpack()
+    if not name.startswith(PREFIX) or new:
+        return
+    shown.pop(old, None)
+    if old in pending:
+        GLib.source_remove(pending.pop(old))
+    if old == popup_owner and popup_id:
+        try:
+            call(
+                NOTIFY,
+                NOTIFY_PATH,
+                NOTIFY,
+                "CloseNotification",
+                GLib.Variant("(u)", (popup_id,)),
+            )
+        except GLib.Error as error:
+            print(error.message, file=sys.stderr)
+
+
+def subscribe(sender, interface, signal, path, callback):
+    bus.signal_subscribe(
+        sender, interface, signal, path, None, Gio.DBusSignalFlags.NONE, callback
+    )
+
+
+loop = GLib.MainLoop()
+# Only one instance may run, otherwise every popup would appear twice.
+Gio.bus_own_name_on_connection(
+    bus,
+    "local.SwayncMediaPopup",
+    Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
+    None,
+    lambda *_: loop.quit(),
+)
+subscribe(None, "org.freedesktop.DBus.Properties", "PropertiesChanged", PATH, on_player_changed)
+subscribe(NOTIFY, NOTIFY, "ActionInvoked", NOTIFY_PATH, on_action)
+subscribe(
+    "org.freedesktop.DBus",
+    "org.freedesktop.DBus",
+    "NameOwnerChanged",
+    "/org/freedesktop/DBus",
+    on_name_changed,
+)
+loop.run()
