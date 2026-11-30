@@ -14,3 +14,5 @@ sudo unzip -o "$FONT_ARCHIVE" \
 sudo fc-cache -fv
 
 fc-list | grep -i "FiraCode Nerd"
+
+rm FiraCode.zip

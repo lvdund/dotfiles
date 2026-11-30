@@ -57,6 +57,8 @@ if [[ -d $HOME/.local/share/fnm ]]; then
     eval "$(fnm env --shell bash)"
 fi
 
+PATH="$HOME/env/lua-language-server-3.19.2-linux-x64/bin:$PATH"
+
 if [[ -x $HOME/.local/bin/micromamba ]]; then
     export MAMBA_EXE="$HOME/.local/bin/micromamba"
     export MAMBA_ROOT_PREFIX="$HOME/micromamba"

@@ -10,7 +10,7 @@ PREFIX = "org.mpris.MediaPlayer2."
 PLAYER = "org.mpris.MediaPlayer2.Player"
 NOTIFY = "org.freedesktop.Notifications"
 NOTIFY_PATH = "/org/freedesktop/Notifications"
-TIMEOUT_MS = 5000
+TIMEOUT_MS = 2000
 
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 shown = {}  # player owner -> (status, title, artist) last seen
