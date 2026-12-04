@@ -7,8 +7,9 @@ bleopt exec_errexit_mark=
 # Up/Down search history for the typed text.
 # Right arrow or End accepts the grey autosuggestion (ble.sh default).
 # hide-status removes the "(nsearch#1: ...)" line under the prompt.
-ble-bind -m emacs -f up 'history-substring-search-backward hide-status'
-ble-bind -m emacs -f down 'history-substring-search-forward hide-status'
+# point=end puts the cursor at the end of the recalled line.
+ble-bind -m emacs -f up 'history-substring-search-backward hide-status:point=end'
+ble-bind -m emacs -f down 'history-substring-search-forward hide-status:point=end'
 
 # Autosuggestion
 ble-face auto_complete='fg=242'

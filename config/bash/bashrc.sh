@@ -29,6 +29,9 @@ HISTSIZE=100000
 HISTFILESIZE=200000
 HISTCONTROL=ignoreboth:erasedups
 
+# Tab completion ignores upper/lower case (ble.sh reads this too).
+bind 'set completion-ignore-case on'
+
 # --- Aliases ---
 alias v='nvim'
 alias vi='nvim'
