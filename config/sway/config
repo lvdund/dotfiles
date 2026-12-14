@@ -80,6 +80,8 @@ bindsym $mod+Shift+5 move container to workspace $ws5
 
 bindsym $mod+Page_Up workspace prev
 bindsym $mod+Page_Down workspace next
+bindsym $mod+Tab focus next
+bindsym $mod+Shift+Tab focus prev
 
 bindsym --whole-window $mod+button4 exec ~/.config/sway/workspace-scroll prev
 bindsym --whole-window $mod+button5 exec ~/.config/sway/workspace-scroll next
