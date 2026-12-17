@@ -97,7 +97,8 @@ floating_modifier $mod normal
 
 # Float extension dialogs and volume control windows
 for_window [title="(?i).*(Volum(?:e|n) Control|Fcitx Configuration).*|Extension: (Bitwarden Password Manager) - Bitwarden"] floating enable
-for_window [app_id="pavucontrol|org.gnome.Nautilus"] floating enable
+# for_window [app_id="pavucontrol|org.gnome.Nautilus"] floating enable
+for_window [app_id="pavucontrol"] floating enable
 
 # screenshot
 bindsym $mod+p exec grim ~/Pictures/screenshot-$(date +%F-%H%M%S).png
